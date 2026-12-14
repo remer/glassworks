@@ -193,6 +193,7 @@ class MoreInfoSheet(private val ctx: VitroCardContext, private val onDismiss: ()
     }
 
     private fun panelParams(): LayoutParams {
+        if (panel.fullscreen) return LayoutParams(MATCH_PARENT, MATCH_PARENT, Gravity.TOP)
         if (!wide) return LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM)
         val width = minOf(ctx.px(DIALOG_WIDTH), (viewportDp.first * ctx.dp * 0.95f).toInt())
         return LayoutParams(width, WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
@@ -593,11 +594,7 @@ class MoreInfoSheet(private val ctx: VitroCardContext, private val onDismiss: ()
             panel.fullscreen = full
             panel.clipToOutline = !full
             header.bar.visibility = if (full) GONE else VISIBLE
-            val lp = panel.layoutParams as LayoutParams
-            lp.topMargin = if (wide && !full) ctx.px(DIALOG_MARGIN / 2f) else 0
-            lp.width = MATCH_PARENT
-            lp.height = if (full) MATCH_PARENT else WRAP_CONTENT
-            panel.layoutParams = lp
+            panel.layoutParams = panelParams()
         }
 
         override fun cameraBounds(aspect: Float, microphone: Boolean): Int {
