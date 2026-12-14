@@ -34,6 +34,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { startFakeServer } from './lib/fake.mjs';
+import { HARNESS, warmup } from './lib/harness.mjs';
 import { batchManifest, batchManifestPath, buttonCardTemplates, halves, shard as shardOf, sortByViewport, batchView, batchSections, withGridThemes, CANVAS, ISLAND_WIDTHS, MAX_ISLAND_AREA, WIDTHS, profileLanguage } from './lib/batches.mjs';
 import { CULPRIT_LOG, findCulprits, SplitBudget, unsettledEntries } from './lib/culprits.mjs';
 import { probeMatchesBatch, probeSource } from './lib/devicepage.mjs';
@@ -261,9 +262,16 @@ async function main() {
   const views = new Map(mine.map((b) => [b.id, b]));
   // HA's themes with the grid theme over each (lib/batches.mjs): every card screen's view picks one.
   const themes = { ...(home.themes || {}), themes: withGridThemes(home.themes?.themes || {}) };
-  const postHome = () => fake.post('/vitro-parity/home', {
-    ...home, themes, fixtures_dir: join(CORPUS, 'fixtures'), dashboard: { title: 'Vitro device parity', ...dashboardTemplates, views: [...views.values()].map((b) => b.view) },
-  });
+  const startView = (b) => warmup(b.id, byId.get(b.cases[0]).warmup_card);
+  const postHome = () => {
+    const screens = [...views.values()];
+    const dashboard = { title: 'Vitro device parity', ...dashboardTemplates, views: screens.map((b) => b.view) };
+    for (const b of screens) {
+      const start = startView(b);
+      if (start) dashboard.views.push(start.view);
+    }
+    return fake.post('/vitro-parity/home', { ...home, themes, fixtures_dir: join(CORPUS, 'fixtures'), dashboard });
+  };
   const res = await postHome();
   const nowEpoch = Math.round(res.now);
   // The instant (epoch ms) a screen's clocks stand at: the fake's, for every screen but one of cases that keep the
@@ -419,7 +427,8 @@ async function main() {
         const chromeOpts = current?.chrome ? { chrome: current.chrome } : {};
         const toastOpts = b.toast && current?.toast ? { toast: current.toast } : {};
         const regionsOpt = Array.isArray(current?.regions) && current.regions.length ? { regions: current.regions } : {};
-        probeWanted = { id, src: `(${probe})(${JSON.stringify({ freeze: !!b.freeze, align: !!b.freeze && !current?.panel && !current?.chrome && !b.toast, ...(moreInfo ? { moreInfo } : {}), ...dialogOpts, ...panelOpts, ...chromeOpts, ...toastOpts, ...regionsOpt })})` };
+        const navigation = current && stage === 'web' ? startView(current)?.navigation : undefined;
+        probeWanted = { id, src: `(${probe})(${JSON.stringify({ navigation, freeze: !!b.freeze, align: !!b.freeze && !current?.panel && !current?.chrome && !b.toast, ...(moreInfo ? { moreInfo } : {}), ...dialogOpts, ...panelOpts, ...chromeOpts, ...toastOpts, ...regionsOpt })})` };
         return send(res, 200, { id });
       }
       if (req.method === 'GET' && u.pathname === '/probe/next') {
@@ -469,11 +478,13 @@ async function main() {
         drawStart = currentStart;
         const expect = current.cases.filter((id) => (refOf(id)?.slots?.length ?? 1) > 0).length * WIDTHS.length;
         const c0 = byId.get(current.cases[0]);
+        const navigation = startView(current)?.navigation;
+        const target = `/${HARNESS}/${current.id}`;
         const canvas = current.canvas || CANVAS;
         return send(res, 200, {
           id: current.id,
-          url: current.panel ? `${fake.origin}${current.panel}` : `${fake.origin}/vitro-harness/${current.id}`,
-          harnessUrl: `${fake.origin}/vitro-harness/${current.id}`,
+          url: fake.origin + (current.panel || navigation?.from || target),
+          harnessUrl: fake.origin + target,
           dark: c0.dark !== false,
           expect: c0.panel || c0.chrome || c0.toast ? 1 : (c0.view_config ? -1 : expect), timeoutMs,
           canvasW: Math.round(canvas.width * canvas.density),
