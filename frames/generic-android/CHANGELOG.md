@@ -11,6 +11,13 @@ line of each version is what Home Assistant shows on the update card. A change o
 
 ## [Unreleased]
 
+### Added
+- **Zoom, pan and go full screen on cameras in Vitro.** Double-tap or pinch the picture in More Info, then drag to look around. On two-way cameras, Stop talking stays within reach in full screen.
+
+### Changed
+- **Vitro's camera More Info fits the picture to the sheet and keeps Start talking on screen:** the picture follows
+  the video's shape, fits above Start talking on short screens, and the state and timestamp row under it is gone.
+
 ### Fixed
 - **Vitro's More Info History tab header matches Home Assistant's:** shows the back arrow (`‹`) instead of Close (`×`), hides the History icon while you're already on the History tab, and returns to Controls when you tap Back or press Back.
 - **Climate history graphs in Vitro match Home Assistant's heating and cooling shading** and draw temperature lines on top of the shaded area.
