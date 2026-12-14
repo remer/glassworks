@@ -604,6 +604,7 @@ NULL_AXIS = (
     "card:custom:mushroom-*", "chip:*",
     "card:light", "card:thermostat", "card:humidifier", "card:alarm-panel", "card:media-control",
     "card:weather-forecast", "card:gauge", "card:sensor", "card:plant-status", "card:entity-button",
+    "card:shopping-list",
 )
 NULL_ARM = {"value": None, "from": ["#1866: a YAML key left empty reaches the card as JSON null"]}
 
@@ -615,7 +616,6 @@ def null_arm(target, field, spec, claimed):
 
 # Cases whose HA render the capture couldn't take, by id, with why: their arms have no case.
 UNCAPTURED = {
-    "s-shopping-list-entity-unset": "HA's shopping-list card without an entity showed no card within the capture's wait",
     "s-bubble-card_type-pop-up": "a Bubble Card pop-up draws nothing until it opens",
 }
 
@@ -681,6 +681,13 @@ def plan(native=None):
         if expect:
             case["expect"] = expect
         case["card"] = card
+        # On a cold load HA's lazy upgrade clears the list picked by the first render (#2431).
+        # Visit the explicit list first. Keep the state it will pick in the measured case's replay.
+        if target == "card:shopping-list" and card.get("entity") is None:
+            explicit = base[target][0]
+            entity = explicit["entity"]
+            case["warmup_card"] = explicit
+            case["expect"] = {entity: fx["states"][entity]["state"]}
         case["fixture"] = fx
         cases[cid] = case
         by_config[key] = cid

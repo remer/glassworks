@@ -256,6 +256,8 @@ export function batchKey(c) {
   const fx = c.fixture || {};
   return JSON.stringify({
     dark: c.dark !== false, theme: c.theme || null,
+    // A single page visits one warm-up view before entering this batch.
+    ...(c.warmup_card ? { warmup_card: c.warmup_card } : {}),
     user_data: fx.user_data ?? null, admin: fx.admin ?? null,
     // A stylesheet reaches every card on its page (a font it declares, a rule it sets): only cases with the same ones
     // share a screen.
