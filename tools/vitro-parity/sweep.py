@@ -604,6 +604,8 @@ NULL_AXIS = (
     "card:custom:mushroom-*", "chip:*",
     "card:light", "card:thermostat", "card:humidifier", "card:alarm-panel", "card:media-control",
     "card:weather-forecast", "card:gauge", "card:sensor", "card:plant-status", "card:entity-button",
+    "card:entities", "card:glance", "card:toggle-group", "card:grid", "card:history-graph", "card:logbook",
+    "card:calendar", "card:todo-list", "card:shopping-list", "card:statistic", "card:statistics-graph",
 )
 NULL_ARM = {"value": None, "from": ["#1866: a YAML key left empty reaches the card as JSON null"]}
 
