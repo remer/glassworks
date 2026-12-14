@@ -17,6 +17,7 @@ below as the release notes. Glassworks for generic Android and its legacy build 
   the video's shape, fits above Start talking on short screens, and the state and timestamp row under it is gone.
 
 ### Fixed
+- **Vitro handles empty YAML options in toggle groups and statistics graphs.** A blank title no longer shows “null”, and a blank graph period reaches Home Assistant as a null value.
 - **Vitro's More Info History tab header matches Home Assistant's:** shows the back arrow (`‹`) instead of Close (`×`), hides the History icon while you're already on the History tab, and returns to Controls when you tap Back or press Back.
 - **Climate history graphs in Vitro match Home Assistant's heating and cooling shading** and draw temperature lines on top of the shaded area.
 - **Statistics chart bands in Vitro match Home Assistant's shading opacity.**
