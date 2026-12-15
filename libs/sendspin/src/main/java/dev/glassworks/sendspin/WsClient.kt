@@ -13,7 +13,6 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLSocket
-import javax.net.ssl.SSLSocketFactory
 
 /**
  * A minimal RFC 6455 WebSocket client, blocking, for `ws://` (Sendspin uses plain ws; Noise protects the
@@ -330,7 +329,8 @@ public class WsClient private constructor(
             try {
                 plain.tcpNoDelay = true
                 if (tls) {
-                    val ssl = (SSLSocketFactory.getDefault() as SSLSocketFactory)
+                    // Glassworks adds legacy Android CA roots to HttpsURLConnection at startup.
+                    val ssl = HttpsURLConnection.getDefaultSSLSocketFactory()
                         .createSocket(plain, host, port, true) as SSLSocket
                     s = ssl
                     if (Compat.hasEndpointIdentification) ssl.sslParameters = ssl.sslParameters.apply { endpointIdentificationAlgorithm = "HTTPS" }
