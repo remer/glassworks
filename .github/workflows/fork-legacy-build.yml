@@ -2,7 +2,7 @@ name: Fork legacy APK test build
 
 on:
   push:
-    branches: [codex/legacy-websocket-trust]
+    branches: [codex/legacy-websocket-side-by-side]
 
 permissions:
   contents: read
@@ -29,13 +29,15 @@ jobs:
         run: |
           ./gradlew --no-daemon :sendspin:testDebugUnitTest --tests '*WsClient*' \
             :generic-android:assembleLegacy -Ps1Abi=arm64-v8a -PlegacyAbi=arm64-v8a \
-            -PgenericVersion=1.1.5 -Ps1TestBuild="$GITHUB_SHA"
+            -PgenericVersion=1.1.5 -PlegacySideBySide=true -Ps1TestBuild="$GITHUB_SHA"
       - name: Verify and package a locally signed test APK
         shell: bash
         run: |
           set -euo pipefail
           apk=$(find frames/generic-android/android/build/outputs/apk/legacy -type f -name '*.apk' -print -quit)
           test -n "$apk"
+          analyzer=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+          "$analyzer" dump badging "$apk" | grep -F "package: name='dev.glassworks.generic_android.legacy.debug'"
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           aligner="$(dirname "$signer")/zipalign"
           keytool -genkeypair -keyalg RSA -keysize 2048 -validity 1000 -alias glassworks-fork-test \

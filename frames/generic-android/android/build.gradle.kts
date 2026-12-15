@@ -85,7 +85,7 @@ android {
         // are set below; the libraries have no legacy build type, so they give it their release one.
         create("legacy") {
             initWith(getByName("release"))
-            applicationIdSuffix = ".legacy"
+            applicationIdSuffix = if (providers.gradleProperty("legacySideBySide").orNull == "true") ".legacy.debug" else ".legacy"
             matchingFallbacks += "release"
         }
         // The Google Play build (#1499): the release build's settings, its id and target set below. The release key
