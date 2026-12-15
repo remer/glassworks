@@ -27,7 +27,7 @@ jobs:
         run: sdkmanager --install 'platforms;android-37.2'
       - name: Test the transport and build the legacy arm64 APK
         run: |
-          ./gradlew --no-daemon :sendspin:testReleaseUnitTest --tests '*WsClient*' \
+          ./gradlew --no-daemon :sendspin:testDebugUnitTest --tests '*WsClient*' \
             :generic-android:assembleLegacy -Ps1Abi=arm64-v8a -PlegacyAbi=arm64-v8a \
             -PgenericVersion=1.1.5 -Ps1TestBuild="$GITHUB_SHA"
       - name: Verify and package a locally signed test APK
