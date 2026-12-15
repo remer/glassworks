@@ -1,0 +1,52 @@
+name: Fork legacy APK test build
+
+on:
+  push:
+    branches: [codex/legacy-websocket-trust]
+
+permissions:
+  contents: read
+
+jobs:
+  legacy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Install the build's Android platform
+        run: sdkmanager --install 'platforms;android-37.2'
+      - name: Test the transport and build the legacy arm64 APK
+        run: |
+          ./gradlew --no-daemon :sendspin:testReleaseUnitTest --tests '*WsClient*' \
+            :generic-android:assembleLegacy -Ps1Abi=arm64-v8a -PlegacyAbi=arm64-v8a \
+            -PgenericVersion=1.1.5 -Ps1TestBuild="$GITHUB_SHA"
+      - name: Verify and package a locally signed test APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=$(find frames/generic-android/android/build/outputs/apk/legacy -type f -name '*.apk' -print -quit)
+          test -n "$apk"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          aligner="$(dirname "$signer")/zipalign"
+          keytool -genkeypair -keyalg RSA -keysize 2048 -validity 1000 -alias glassworks-fork-test \
+            -dname 'CN=Glassworks Fork Test' -keystore "$RUNNER_TEMP/fork-test.jks" -storepass android -keypass android
+          "$aligner" -p -f 4 "$apk" "$RUNNER_TEMP/glassworks-legacy-aligned.apk"
+          "$signer" sign --min-sdk-version 23 --ks "$RUNNER_TEMP/fork-test.jks" --ks-pass pass:android \
+            --out "$RUNNER_TEMP/glassworks-legacy-arm64-fork-test.apk" "$RUNNER_TEMP/glassworks-legacy-aligned.apk"
+          "$signer" verify --min-sdk-version 23 --verbose "$RUNNER_TEMP/glassworks-legacy-arm64-fork-test.apk"
+          cd "$RUNNER_TEMP"
+          sha256sum glassworks-legacy-arm64-fork-test.apk > glassworks-legacy-arm64-fork-test.apk.sha256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: glassworks-legacy-arm64-fork-test
+          retention-days: 3
+          path: |
+            ${{ runner.temp }}/glassworks-legacy-arm64-fork-test.apk
+            ${{ runner.temp }}/glassworks-legacy-arm64-fork-test.apk.sha256
